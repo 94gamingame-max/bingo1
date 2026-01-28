@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>夜場都市傳說 - 撞鬼賓果</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap');
+        
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #171717; /* neutral-900 */
+            touch-action: manipulation; /* 防止雙擊縮放 */
+        }
+
+        /* 模擬雜訊背景 */
+        .bg-noise {
+            background-image: url('https://www.transparenttextures.com/patterns/stardust.png');
+            opacity: 0.1;
+        }
+
+        /* 鬼字印章特效 */
+        .ghost-stamp {
+            mask-image: url('data:image/svg+xml;utf8,<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="50" r="40"/></svg>');
+            -webkit-mask-image: url('data:image/svg+xml;utf8,<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="50" r="40"/></svg>');
+        }
+
+        /* 動畫 */
+        @keyframes pulse-slow {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 0.6; }
+        }
+        .animate-pulse-slow {
+            animation: pulse-slow 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        
+        @keyframes fadeInZoom {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .animate-fade-in {
+            animation: fadeInZoom 0.3s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4 overflow-hidden relative text-gray-100">
+
+    <!-- 背景氛圍裝飾 -->
+    <div class="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none z-0">
+        <div class="absolute top-10 left-10 w-32 h-32 bg-purple-600 rounded-full mix-blend-screen filter blur-3xl opacity-30 animate-pulse-slow"></div>
+        <div class="absolute bottom-10 right-10 w-40 h-40 bg-pink-600 rounded-full mix-blend-screen filter blur-3xl opacity-30 animate-pulse-slow" style="animation-delay: 1s;"></div>
+        <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-full h-full bg-noise pointer-events-none"></div>
+    </div>
+
+    <!-- 主卡片 -->
+    <div class="max-w-md w-full bg-black/80 backdrop-blur-sm border border-pink-500/30 rounded-2xl shadow-[0_0_30px_rgba(236,72,153,0.3)] overflow-hidden relative z-10 flex flex-col transition-all duration-300">
+        
+        <!-- Header -->
+        <div class="p-6 text-center border-b border-pink-500/20 relative">
+            <div class="absolute top-3 right-3 text-xs text-pink-400 font-mono tracking-widest opacity-70 flex items-center gap-1">
+                REC <div class="w-2 h-2 bg-red-500 rounded-full animate-pulse"></div>
+            </div>
+            <h1 class="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-purple-400 via-pink-500 to-red-500 drop-shadow-[0_0_10px_rgba(236,72,153,0.8)] tracking-wider">
+                夜場都市傳說
+            </h1>
+            <h2 class="text-xl text-pink-100 font-bold tracking-[0.3em] mt-1 drop-shadow-md">
+                撞鬼賓果
+            </h2>
+            <p class="text-xs text-gray-400 mt-2 font-mono">
+                NIGHTLIFE HORROR BINGO
+            </p>
+        </div>
+
+        <!-- 狀態列 -->
+        <div class="bg-gradient-to-r from-purple-900/50 to-pink-900/50 py-2 px-4 flex justify-between items-center text-sm border-b border-white/10">
+            <span class="text-pink-200 flex items-center gap-2">
+                <i data-lucide="ghost" class="w-4 h-4"></i>
+                <span>靈異指數: </span>
+                <span id="ghost-count" class="font-bold text-red-400 text-lg">0</span>
+            </span>
+            <span class="text-cyan-300 font-bold flex items-center gap-1 min-h-[1.5rem]" id="lines-display">
+                <span class="text-gray-500 text-xs">尚無連線</span>
+            </span>
+        </div>
+
+        <!-- Bingo Grid -->
+        <div id="bingo-grid" class="p-4 grid grid-cols-4 gap-2 bg-black/40">
+            <!-- 格子將由 JavaScript 動態生成 -->
+        </div>
+
+        <!-- Footer / 結果顯示 -->
+        <div class="p-4 bg-neutral-900/90 border-t border-pink-500/20 text-center relative min-h-[120px] flex flex-col justify-center">
+            
+            <!-- 結果訊息區 -->
+            <div id="result-area" class="transition-all duration-300">
+                <div class="text-gray-400 text-sm italic animate-fade-in">
+                    <p>點擊你看過的「靈異現場」...</p>
+                    <p class="text-xs mt-1 text-gray-600">連成越多線，代表你的職場越...</p>
+                </div>
+            </div>
+
+            <!-- 按鈕與標記 -->
+            <div class="flex justify-between items-end mt-4 pt-2 border-t border-white/5">
+                <button onclick="resetBingo()" class="flex items-center gap-1 px-3 py-1.5 rounded-full bg-gray-800 text-gray-300 hover:bg-gray-700 transition-colors text-xs border border-gray-700">
+                    <i data-lucide="refresh-cw" class="w-3 h-3"></i> 重玩
+                </button>
+
+                <div class="flex flex-col items-end">
+                    <span class="text-[10px] text-gray-500 mb-0.5">截圖分享並標記</span>
+                    <a href="https://www.instagram.com/ypps_?igsh=MTAxNGtxd3hmMzkyYg%3D%3D&utm_source=qr" target="_blank" rel="noreferrer" class="flex items-center gap-1 text-pink-400 font-bold hover:text-pink-300 transition-colors text-sm">
+                        <i data-lucide="instagram" class="w-3.5 h-3.5"></i> @ypps_
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 初始化 Icons
+        lucide.createIcons();
+
+        // Bingo 項目數據
+        const bingoItems = [
+            "包廂廁所門\n自動打開",
+            "點歌機\n莫名切歌",
+            "走廊傳來\n高跟鞋聲",
+            "電梯或按鍵\n操作出現故障",
+            "客人說\n角落有人",
+            "對講機傳來\n怪聲/雜訊",
+            "感覺有人\n摸背/吹氣",
+            "回家後做惡夢\n或一直做同個夢",
+            "幫空位倒酒\n莫名變少",
+            "廁所感覺\n鏡子閃現黑影",
+            "麥克風傳出\n哭聲/尖叫",
+            "監視器畫面\n閃爍人影",
+            "進某包廂\n頭暈想吐",
+            "客人對\n空氣敬酒",
+            "只有這間\n包廂特別冷",
+            "小姐/客人\n一直鬼打牆跳針"
+        ];
+
+        // 狀態
+        let selected = Array(16).fill(false);
+        const gridContainer = document.getElementById('bingo-grid');
+        const ghostCountEl = document.getElementById('ghost-count');
+        const linesDisplayEl = document.getElementById('lines-display');
+        const resultAreaEl = document.getElementById('result-area');
+
+        // 初始化網格
+        function initGrid() {
+            gridContainer.innerHTML = '';
+            bingoItems.forEach((item, index) => {
+                const btn = document.createElement('button');
+                // 基礎樣式
+                btn.className = `
+                    aspect-square relative flex items-center justify-center p-1 text-center rounded-lg border transition-all duration-300 w-full h-full overflow-hidden
+                    bg-gray-800/30 border-gray-700/50 hover:bg-gray-700/40
+                `;
+                btn.onclick = () => toggleCell(index);
+                btn.id = `cell-${index}`;
+
+                // 文字內容 span
+                const span = document.createElement('span');
+                span.className = 'text-xs sm:text-sm font-medium leading-tight whitespace-pre-line text-gray-300 relative z-10 pointer-events-none transition-colors duration-300';
+                span.textContent = item;
+                btn.appendChild(span);
+
+                // 鬼印章 (隱藏)
+                const stamp = document.createElement('div');
+                stamp.className = 'absolute inset-0 flex items-center justify-center pointer-events-none hidden';
+                stamp.innerHTML = `
+                    <div class="w-full h-full absolute bg-red-600/10 animate-pulse"></div>
+                    <div class="text-red-600/80 font-serif font-black text-4xl sm:text-5xl opacity-70 transform -rotate-12 border-2 border-red-600 rounded-full w-12 h-12 sm:w-14 sm:h-14 flex items-center justify-center">
+                        鬼
+                    </div>
+                `;
+                btn.appendChild(stamp);
+
+                gridContainer.appendChild(btn);
+            });
+        }
+
+        // 切換選中狀態
+        function toggleCell(index) {
+            selected[index] = !selected[index];
+            updateCellVisual(index);
+            checkBingo();
+        }
+
+        // 更新單個格子的視覺
+        function updateCellVisual(index) {
+            const btn = document.getElementById(`cell-${index}`);
+            const span = btn.querySelector('span');
+            const stamp = btn.querySelector('div'); // stamp container
+
+            if (selected[index]) {
+                btn.classList.remove('bg-gray-800/30', 'border-gray-700/50', 'hover:bg-gray-700/40');
+                btn.classList.add('bg-red-900/40', 'border-red-500', 'shadow-[inset_0_0_15px_rgba(220,38,38,0.5)]', 'scale-95');
+                span.classList.remove('text-gray-300');
+                span.classList.add('text-red-200');
+                stamp.classList.remove('hidden');
+            } else {
+                btn.classList.add('bg-gray-800/30', 'border-gray-700/50', 'hover:bg-gray-700/40');
+                btn.classList.remove('bg-red-900/40', 'border-red-500', 'shadow-[inset_0_0_15px_rgba(220,38,38,0.5)]', 'scale-95');
+                span.classList.add('text-gray-300');
+                span.classList.remove('text-red-200');
+                stamp.classList.add('hidden');
+            }
+        }
+
+        // 檢查賓果連線
+        function checkBingo() {
+            let lineCount = 0;
+            const size = 4;
+
+            // 橫列
+            for (let i = 0; i < size; i++) {
+                if (selected.slice(i * size, (i + 1) * size).every(Boolean)) lineCount++;
+            }
+
+            // 直行
+            for (let i = 0; i < size; i++) {
+                let colMatch = true;
+                for (let j = 0; j < size; j++) {
+                    if (!selected[i + j * size]) colMatch = false;
+                }
+                if (colMatch) lineCount++;
+            }
+
+            // 對角線
+            if ([0, 5, 10, 15].map(i => selected[i]).every(Boolean)) lineCount++;
+            if ([3, 6, 9, 12].map(i => selected[i]).every(Boolean)) lineCount++;
+
+            updateUI(lineCount);
+        }
+
+        // 更新整體 UI (文字、計數)
+        function updateUI(lines) {
+            // 更新靈異指數
+            const count = selected.filter(Boolean).length;
+            ghostCountEl.textContent = count;
+
+            // 更新閃電連線
+            if (lines > 0) {
+                linesDisplayEl.innerHTML = Array(lines).fill("⚡").join("");
+            } else {
+                linesDisplayEl.innerHTML = '<span class="text-gray-500 text-xs">尚無連線</span>';
+            }
+
+            // 更新結果訊息
+            let resultHTML = '';
+            
+            if (lines === 0) {
+                 resultHTML = `
+                    <div class="text-gray-400 text-sm italic animate-fade-in">
+                        <p>點擊你看過的「靈異現場」...</p>
+                        <p class="text-xs mt-1 text-gray-600">連成越多線，代表你的職場越...</p>
+                    </div>`;
+            } else {
+                let title, desc, colorClass;
+                
+                if (lines <= 2) {
+                    title = "👻 輕微靈異體質";
+                    desc = "最近氣場稍微弱了一點，建議多曬曬太陽、多運動，補充正能量！";
+                    colorClass = "text-yellow-400";
+                } else if (lines <= 4) {
+                    title = "⚠️ 磁場干擾注意";
+                    desc = "遇到的怪事有點多喔... 建議依照你的信仰去禱告或拜拜求平安🙏";
+                    colorClass = "text-orange-400";
+                } else {
+                    title = "😱 極度危險警報";
+                    desc = "這地方太兇了！為了身心靈健康，建議認真考慮轉換環境...";
+                    colorClass = "text-red-500";
+                }
+
+                resultHTML = `
+                    <div class="animate-fade-in">
+                        <p class="${colorClass} font-bold text-xl mb-1 animate-pulse">
+                            ${title}
+                        </p>
+                        <p class="text-gray-200 text-sm px-2">
+                            連成 ${lines} 條線：${desc}
+                        </p>
+                    </div>
+                `;
+            }
+            
+            resultAreaEl.innerHTML = resultHTML;
+        }
+
+        // 重置功能
+        function resetBingo() {
+            selected = Array(16).fill(false);
+            selected.forEach((_, index) => updateCellVisual(index));
+            checkBingo();
+        }
+
+        // 啟動
+        initGrid();
+
+    </script>
+</body>
+</html>
